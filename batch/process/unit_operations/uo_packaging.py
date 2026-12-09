@@ -133,9 +133,32 @@ Language dictionary for common parts.
 
 tag_part_something:str = "tag_part_something"
 
-tag_stc_something:str = "tag_stc_something"
+tag_part_pkg_PE_bag = opt_pkg_PE_bag
+'''Flowsheet part for a packaging material PE bag.'''
+tag_part_pkg_Al_bag = opt_pkg_Al_bag
+'''Flowsheet part for a packaging material Al bag.'''
+tag_part_pkg_polym_bottle = opt_pkg_polym_bottle
+'''Flowsheet part for a packaging material polymer bottle.'''
+tag_part_pkg_pfa_bottle = opt_pkg_pfa_bottle
+'''Flowsheet part for a packaging material PFA bottle.'''
+tag_part_pkg_PP_bottle = opt_pkg_pp_bottle
+'''Flowsheet part for a packaging material PP bottle.'''
+tag_part_pkg_glass_bottle = opt_pkg_glass_bottle
+'''Flowsheet part for a packaging material glass bottle.'''
+tag_part_pkg_plchldr = opt_pkg_plchldr
+'''Flowsheet part for a packaging material placeholder.'''
 
-dict_parts_stcs_jp = {}
+
+tag_stc_rec_qty = 'tag_record_quantity'
+'''Sentence template for for packaged quantity. Includes a placeholder {unit_qty}'''
+
+dict_parts_stcs_jp = {tag_part_pkg_PE_bag : 'ポリ袋',
+                      tag_part_pkg_Al_bag : 'アルミ袋',
+                      tag_part_pkg_polym_bottle : 'ポリボトル',
+                      tag_part_pkg_pfa_bottle : 'PFAボトル',
+                      tag_part_pkg_PP_bottle : 'PPボトル',
+                      tag_part_pkg_glass_bottle : 'ガラス瓶',
+                      tag_stc_rec_qty : '包装量:________________{unit_qty}'}
 
 dict_parts_stcs = dict_parts_stcs_jp
 
@@ -228,13 +251,13 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
                                      description='Quantity value of a single package. The unit is spcified separately. ',
                                      nullable=False,
                                      required=True)
-        json_unit_val_div = Primitive(prim_type='string',
+        json_unit_qty_div = Primitive(prim_type='string',
                                       key=key_unit_qty_division,
                                       description='Quantity value of a singe package. The value is specified separately. ',
                                       nullable=False,
                                       required=True)
         json_single_div = Objason(key=key_single_division,
-                                  props=[json_name_div, json_category_div, json_arr_pkg_material, json_val_qty_div, json_unit_val_div],
+                                  props=[json_name_div, json_category_div, json_arr_pkg_material, json_val_qty_div, json_unit_qty_div],
                                   description='A single subdivision of the product of the process. A subdivision object shall hold:\n'
                                   '- Name\n- Category\n- Array (layers) of packaging materials\n- Quantity value of the subdivision\n- Quantity unit of the subdivision.')
         arr_divs = Array(key=key_arr_division,
@@ -243,7 +266,7 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
                          'multiple samples and subdivided bulks can be taken.')
         json_dispensing_operation = Objason(key=Packaging.uo_tag,
                                             props=common_schema+[arr_divs],
-                                            description='An operation of subdivision (dispensing) of the product or intermediates and packaging thereof.'
+                                            description='An operation of subdivision (dispensing) of the product or intermediates and packaging thereof.',
                                             required=False)
         return json_dispensing_operation
         
@@ -251,7 +274,11 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
 
     def load_from_json_dict(self, json_dict: dict[str, Any]):
         super().load_from_json_dict(json_dict)
-        pass
+        arr_divs = json_dict.get(key_arr_division)
+        if arr_divs:
+            for div in arr_divs:
+                new_div = Division(flowsheet=self.flowsheet, json_dict=div)
+                self.list_samples.append(new_div)
 
     def print_unit_operation(self):
         self.flowsheet.header_organizer(op_nr=self.operation_seq, title=lang_dict_uo_titles[self.uo_tag])
@@ -290,8 +317,31 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
         df.at[row, HEADER_ITEM]=PARAMETER
         ...
 
-class Dividions:
-    def __init__(self):
-        self.name:str = ''
-        self.pkg_material:str = ''
-        self.qty:float = ''
+class Division:
+    def __init__(self, flowsheet:trdef.FlowsheetTrait=None, json_dict:dict[str, Any]=None):
+        self.flowsheet = flowsheet
+        self.name:str = json_dict.get(key_name_division, None)
+        self.cat_div:str = json_dict.get(key_cat_division, None)
+        self.arr_pkg_material:list[str] = json_dict.get(key_arr_pkg_division, [''])
+        self.val_qty:float = json_dict.get(key_val_qty_division, None)
+        self.unit_qty:str= json_dict.get(key_unit_qty_division, None)
+
+    def put_division(self):
+        self.flowsheet.put_line(time=lang_dict_cmn[tag_flow_cmn_rec_time],
+                                method=self.arr_pkg_material[0],
+                                content=self.name,
+                                operator=lang_dict_cmn[tag_flow_cmn_rec_sign],
+                                witness=lang_dict_cmn[tag_flow_cmn_rec_sign])
+        self.flowsheet.put_line(content=self.val_qty+' '+self.unit_qty,
+                                method=("+"+dict_parts_stcs[self.arr_pkg_material[1]]) if len(self.arr_pkg_material) >= 2 else '',
+                                record=dict_parts_stcs[tag_stc_rec_qty].format(unit_qty=self.unit_qty))
+        if len(self.arr_pkg_material) >= 3:
+            for i in range(2, len(self.arr_pkg_material)):
+                self.flowsheet.put_line(method=("+"+dict_parts_stcs[self.arr_pkg_material[i]]))
+
+
+    
+
+
+
+

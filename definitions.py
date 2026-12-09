@@ -158,6 +158,11 @@ tag_uo_prod_disch: str = "prod_discharge"
 part_uo_title_prod_disch_jp = "取出し"
 """JP expression of product discharge"""
 
+tag_uo_packaging:str = 'prod_packaging'
+"""Tag for an unit operation subdivision and packaging"""
+part_uo_title_packaging_jp = '小分け包装'
+"""JP express of product dispensing"""
+
 tag_uo_prod_weigh: str = "prod_weighing"
 """Tag for an unit operation discharging finished product"""
 part_uo_title_prod_weigh_jp = "秤量"
