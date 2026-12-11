@@ -498,8 +498,10 @@ class TempControl(uo.UnitOperation, uo_tag=defs.tag_uo_tempr_ctrl):
         Tj_high = self.__Tj_or_placeholder(self.Tj_limit_high, "Tj_limit_high", "Ti/Tj control mode")
         stc_spec:str = None
         if self.Ti_limit_low is None and self.Ti_limit_high is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti limit not specified in the input form for Ti/Tj control mode.")
-        elif self.Ti_limit_low is not None and self.Ti_limit_high is None:
+            # raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti limit not specified in the input form for Ti/Tj control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti limit not specified in the input form for Ti/Tj control mode.")
+        
+        if self.Ti_limit_low is not None and self.Ti_limit_high is None:
             stc_spec = lang_dict_stcs[tag_stc_Ti_limit_low_only].format(Ti_low=self.Ti_limit_low)
         elif self.Ti_limit_low is None and self.Ti_limit_high is not None:
             stc_spec = lang_dict_stcs[tag_stc_Ti_limit_high_only].format(Ti_high=self.Ti_limit_high)
@@ -589,27 +591,34 @@ class TempControl(uo.UnitOperation, uo_tag=defs.tag_uo_tempr_ctrl):
         self.endpoint_check = True
         instr_main_sentence:str = None
         if self.Ti_sp is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti set point not specified in the input form for programme temperature control mode.")
-        else:
-            Tj_low = self.__Tj_or_placeholder(self.Tj_limit_low, "Tj_limit_low", "programme temperature control mode")
-            Tj_high = self.__Tj_or_placeholder(self.Tj_limit_high, "Tj_limit_high", "programme temperature control mode")
-            instr_main_sentence = lang_dict_stcs[tag_stc_prog_mode].format(Ti=self.Ti_sp, Tj_low=Tj_low, Tj_high=Tj_high)
+            #raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti set point not specified in the input form for programme temperature control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti set point not specified in the input form for programme temperature control mode.")
+        #else:
+        Tj_low = self.__Tj_or_placeholder(self.Tj_limit_low, "Tj_limit_low", "programme temperature control mode")
+        Tj_high = self.__Tj_or_placeholder(self.Tj_limit_high, "Tj_limit_high", "programme temperature control mode")
+        instr_main_sentence = lang_dict_stcs[tag_stc_prog_mode].format(Ti=self.Ti_sp, Tj_low=Tj_low, Tj_high=Tj_high)
         
         instr_ramp_time_sentence:str = None
         if self.time_val_prog is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} ramp time value for temperature control not specified in the input form for programme control mode.")
+            #raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} ramp time value for temperature control not specified in the input form for programme control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} ramp time value for temperature control not specified in the input form for programme control mode.")
+
         elif self.time_unit_prog is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} ramp time unit for temperature control not specified in the input form for programme control mode.")
-        else:
-            instr_ramp_time_sentence = lang_dict_stcs[tag_stc_prog_duration_minimum].format(time_min=self.time_val_prog, time_unit=lang_dict_cmn[self.time_unit_prog])
+            # raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} ramp time unit for temperature control not specified in the input form for programme control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} ramp time unit for temperature control not specified in the input form for programme control mode.")
+        #else:
+        instr_ramp_time_sentence = lang_dict_stcs[tag_stc_prog_duration_minimum].format(time_min=self.time_val_prog, time_unit=lang_dict_cmn[self.time_unit_prog])
         
         instr_Ti_range:str = None
         if self.Ti_limit_low is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti lower limit not specified in the input form for programme control mode.")
+            #raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti lower limit not specified in the input form for programme control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti lower limit not specified in the input form for programme control mode.")
+            
         elif self.Ti_limit_high is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti higher limit not specified in the input form for programme control mode.")
-        else:
-            instr_Ti_range = lang_dict_stcs[tag_stc_prog_terminal_Ti_range].format(Ti_low=self.Ti_limit_low, Ti_high=self.Ti_limit_high)
+            #raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti higher limit not specified in the input form for programme control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti higher limit not specified in the input form for programme control mode.")
+        # else:
+        instr_Ti_range = lang_dict_stcs[tag_stc_prog_terminal_Ti_range].format(Ti_low=self.Ti_limit_low, Ti_high=self.Ti_limit_high)
 
         self.flowsheet.put_line(time=lang_dict_cmn[tag_flow_cmn_rec_time],
                                 method=lang_dict_parts_flow[tag_part_flow_instr_init_temp_ctrl],
@@ -627,9 +636,11 @@ class TempControl(uo.UnitOperation, uo_tag=defs.tag_uo_tempr_ctrl):
     def __put_Ti_mode(self):
         sentence_sp_Ti:str = None
         if self.Ti_sp is None:
-            raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti not specified in the input form for Ti control mode.")
-        else:
-            sentence_sp_Ti = lang_dict_stcs[tag_stc_Ti_spec_sp_single].format(Ti=self.Ti_sp)
+            # raise ValueError(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti not specified in the input form for Ti control mode.")
+            warnings.warn(f"{self.__class__.__name__}: Op. Seq. {self.operation_seq} Ti not specified in the input form for Ti control mode.")
+        
+        # else:
+        sentence_sp_Ti = lang_dict_stcs[tag_stc_Ti_spec_sp_single].format(Ti=self.Ti_sp)
         
         stc_spec_Ti:str = None
         if self.Ti_limit_low is None and self.Ti_limit_high is None:

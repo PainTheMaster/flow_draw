@@ -187,7 +187,9 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
                  num_subitems: int = None,
                  edit_comment:str=None):
         super().__init__(caller=caller, flowsheet=flowsheet, operation_seq=operation_seq, num_subitems=num_subitems, edit_comment=edit_comment)
+        self.list_bulk = []
         self.list_samples = []
+        
     
     def load_params_from_df(self, df: pd.DataFrame):
         """
@@ -278,7 +280,10 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
         if arr_divs:
             for div in arr_divs:
                 new_div = Division(flowsheet=self.flowsheet, json_dict=div)
-                self.list_samples.append(new_div)
+                if new_div.cat_div ==opt_cat_bulk:
+                    self.list_bulk.append(new_div)
+                else:
+                    self.list_samples.append(new_div)
 
     def print_unit_operation(self):
         self.flowsheet.header_organizer(op_nr=self.operation_seq, title=lang_dict_uo_titles[self.uo_tag])
@@ -287,6 +292,14 @@ class Packaging(uo.UnitOperation, uo_tag=defs.tag_uo_packaging):
             self.flowsheet.linefeed()        
 
         #<Operation-specific processes here>
+        for div in self.list_bulk:
+            div.print_division()
+            self.flowsheet.linefeed()
+            
+        for div in self.list_samples:
+            div.print_division()
+            self.flowsheet.linefeed()
+
 
         if not (self.post_comment == None or self.post_comment == ''):
             self.flowsheet.put_body_comments(self.post_comment)
@@ -326,7 +339,7 @@ class Division:
         self.val_qty:float = json_dict.get(key_val_qty_division, None)
         self.unit_qty:str= json_dict.get(key_unit_qty_division, None)
 
-    def put_division(self):
+    def print_division(self):
         self.flowsheet.put_line(time=lang_dict_cmn[tag_flow_cmn_rec_time],
                                 method=self.arr_pkg_material[0],
                                 content=self.name,
